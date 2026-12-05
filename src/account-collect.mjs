@@ -6,6 +6,7 @@ import { syncAccountTraffic } from './account-traffic.mjs';
 import { collectBilibiliVideos } from './account-bilibili.mjs';
 import { collectDouyinVideos } from './account-douyin.mjs';
 import { collectXhsVideos } from './account-xhs.mjs';
+import { collectDouyinVideosViaCli } from './account-douyin-cli.mjs';
 import * as drv from './driver.mjs';
 
 const collectors = { bilibili: collectBilibiliVideos, douyin: collectDouyinVideos, xhs: collectXhsVideos };
@@ -19,12 +20,25 @@ async function bilibiliUid() {
   return uid;
 }
 
+// 抖音：先走浏览器创作者中心；失败或为空时回退开放 CLI（需在 config.douyinCli.enabled 开启）。
+// CLI 只补作品清单与赞评藏转，播放量留空；浏览器通道恢复后再补播放量。
+async function collectDouyinWithFallback() {
+  let rows = null;
+  try { rows = await collectDouyinVideos(); }
+  catch { rows = null; }
+  if (Array.isArray(rows) && rows.length) return rows;
+  return collectDouyinVideosViaCli();
+}
+
 export async function collectTraffic(skip = []) {
   const targets = currentAccountTargets().filter(t => !skip.includes(t.id) && !skip.includes(t.platform));
   if (!targets.length) return [];
   const results = await syncAccountTraffic({ db, targets, currentTargets: currentAccountTargets,
     read: target => drv.withTrafficBrowser(target, async () => {
-      if (target.platform !== 'bilibili') return collectors[target.platform]();
+      if (target.platform !== 'bilibili') {
+        if (target.platform === 'douyin') return collectDouyinWithFallback();
+        return collectors[target.platform]();
+      }
       const uid = await bilibiliUid();
       if (target.uid && target.uid !== uid) throw new Error('B站登录账号 UID 与配置不一致');
       const existing = db.prepare('SELECT uid FROM account_traffic_identity WHERE platform=?').get(target.id);

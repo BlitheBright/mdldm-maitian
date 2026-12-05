@@ -21,6 +21,14 @@
   "keepAliveMinutes": 60,
   "disabled": [],
   "sampleHours": 6,
+
+  "douyinCli": {
+    "enabled": false,
+    "bin": "可选：CLI 可执行文件路径；留空用平台默认（Windows 默认 D:\\Program Files (x86)\\douyin-open-cli\\bin\\douyin-open-cli.exe，macOS/Linux 用 PATH 上的 douyin-open-cli）",
+    "fallbackOnly": true,
+    "note": "浏览器采集失败/为空时的备用通道；只补作品清单与赞评藏转，取不到播放量、粉丝数、评论内容，也不能发布"
+  },
+
   "schedules": {
     "sales": { "mode": "interval", "minutes": 60 },
     "daemon": { "mode": "interval", "minutes": 60 }
